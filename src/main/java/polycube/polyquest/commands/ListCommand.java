@@ -1,6 +1,6 @@
 package polycube.polyquest.commands;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -42,10 +42,10 @@ public final class ListCommand extends PolyCommand {
                         .executes(context -> list(
                                 context.getSource(),
                                 GameProfileArgument.getGameProfiles(context, "player"), 1))
-                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("page", IntegerArgument.integer(1))
                                 .executes(context -> list(context.getSource(),
                                         GameProfileArgument.getGameProfiles(context, "player"),
-                                        IntegerArgumentType.getInteger(context, "page")))));
+                                        IntegerArgument.getInteger(context, "page")))));
     }
 
     private int list(CommandSourceStack source, Collection<NameAndId> players, int page) throws CommandSyntaxException {

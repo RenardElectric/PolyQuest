@@ -1,12 +1,13 @@
 package polycube.polyquest.commands;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -37,24 +38,24 @@ public final class RerollCommand extends PolyCommand {
     @Override
     public LiteralArgumentBuilder<CommandSourceStack> getCommand(String name) {
         return super.getCommand(name)
-                .then(Commands.argument("difficulty", StringArgumentType.word())
-                        .suggests((_, builder) -> SharedSuggestionProvider.suggest(
-                                Arrays.stream(QuestModel.Difficulty.values()).map(QuestModel.Difficulty::getSerializedName), builder))
+                .then(Commands.argument("difficulty", StringArgument.word())
+                        .suggests(SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(
+                                Arrays.stream(QuestModel.Difficulty.values()).map(QuestModel.Difficulty::getSerializedName), builder)))
                         .executes(context -> {
-                            var difficulty = difficulty(context.getSource(), StringArgumentType.getString(context, "difficulty"));
+                            var difficulty = difficulty(context.getSource(), StringArgument.getString(context, "difficulty"));
                             return difficulty == null ? 0 : rerollRandom(context.getSource(), List.of(difficulty));
                         })
                         .then(Commands.argument("quest_id", IdentifierArgument.id())
-                                .suggests((context, builder) -> {
-                                    var difficulty = QuestModel.Difficulty.byName(StringArgumentType.getString(context, "difficulty"));
+                                .suggests(SuggestionProviders.serverOnly((_, context, builder) -> {
+                                    var difficulty = QuestModel.Difficulty.byName(StringArgument.getString(context, "difficulty"));
                                     if (difficulty.isEmpty()) return builder.buildFuture();
                                     var manager = PolyQuestApi.manager().result();
-                                    return manager.map(questManager -> SharedSuggestionProvider.suggest(
+                                    return manager.map(questManager -> SuggestionContext.suggest(
                                             questManager.dailyQuestIds(difficulty.get()).stream().map(Identifier::toString), builder)
                                     ).orElseGet(builder::buildFuture);
-                                })
+                                }))
                                 .executes(context -> {
-                                    var difficulty = difficulty(context.getSource(), StringArgumentType.getString(context, "difficulty"));
+                                    var difficulty = difficulty(context.getSource(), StringArgument.getString(context, "difficulty"));
                                     return difficulty == null ? 0 : rerollSelected(context.getSource(), difficulty, IdentifierArgument.getId(context, "quest_id"));
                                 })));
     }

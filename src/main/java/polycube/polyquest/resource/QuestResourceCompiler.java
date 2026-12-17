@@ -9,7 +9,6 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ExtraCodecs;
@@ -54,10 +53,6 @@ final class QuestResourceCompiler {
 
     QuestResourceCompiler() {
         validator = new QuestDefinitionValidator();
-    }
-
-    QuestResourceCompiler(HolderLookup.Provider registries) {
-        validator = new QuestDefinitionValidator(registries);
     }
 
     /// Uses Mojang's effective resource view and reports unusable resources without hiding valid ones.

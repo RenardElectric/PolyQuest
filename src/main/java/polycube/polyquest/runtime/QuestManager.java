@@ -1,7 +1,6 @@
 package polycube.polyquest.runtime;
 
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,7 +10,6 @@ import polycube.polyquest.commands.QuestCommandText;
 import polycube.polyquest.config.QuestConfig;
 import polycube.polyquest.model.QuestModel;
 import polycube.polyquest.persistence.QuestLedger;
-import polycube.polyquest.presentation.QuestDisplay;
 import polycube.polyquest.resource.QuestCatalogManager;
 import polycube.polyquest.reward.RewardApi;
 import polycube.polyquest.rotation.DailyRotationService;

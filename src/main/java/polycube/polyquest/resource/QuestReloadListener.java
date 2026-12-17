@@ -24,7 +24,7 @@ public final class QuestReloadListener extends SimpleReloadListener<DataResult<Q
     @Override
     protected DataResult<QuestModel.Catalog> prepare(PreparableReloadListener.SharedState state) {
         DynamicOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
-        return new QuestResourceCompiler(registries).compile(state.resourceManager(), ops);
+        return new QuestResourceCompiler().compile(state.resourceManager(), ops);
     }
 
     /// Publishes valid definitions even if other datapack files are invalid.

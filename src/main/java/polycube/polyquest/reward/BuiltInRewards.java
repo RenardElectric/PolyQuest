@@ -1,7 +1,6 @@
 package polycube.polyquest.reward;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -10,6 +9,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import eu.pb4.common.economy.api.CommonEconomy;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.Prediction;
@@ -163,27 +164,30 @@ public final class BuiltInRewards {
             return RewardApi.GrantResult.retryLater("Player must be online for command rewards");
         }
 
-        CommandSourceStack source = context.server().createCommandSourceStack()
-                .withSuppressedOutput()
+        var stack = context.server().createCommandSourceStack();
+        if (stack == null) {
+            return RewardApi.GrantResult.permanentFailure("Failed to create command source stack");
+        }
+        CommandSourceStack source = stack.withSuppressedOutput()
                 .withPermission(PermissionSet.ALL_PERMISSIONS);
         Commands commandManager = context.server().getCommands();
-        List<ParseResults<CommandSourceStack>> parsedCommands = new ArrayList<>(reward.commands().size());
+        List<ParseBox.Result> parsedCommands = new ArrayList<>(reward.commands().size());
         // Check every command before executing any, so a malformed later command cannot
         // turn a partially granted bundle into a reported success.
         for (String command : reward.commands()) {
             String expanded = command
                     .replace("{player}", player.getScoreboardName())
                     .replace("{uuid}", player.getUUID().toString());
-            ParseResults<CommandSourceStack> parsed = commandManager.getDispatcher().parse(expanded, source);
+            ParseBox.Result parsed = commandManager.parseBox().parse(expanded, ParseContext.of(source));
             try {
-                Commands.validateParseResults(parsed);
+                parsed.unpack();
             } catch (CommandSyntaxException exception) {
                 return RewardApi.GrantResult.permanentFailure("Invalid reward command: " + exception.getRawMessage().getString());
             }
             parsedCommands.add(parsed);
         }
-        for (ParseResults<CommandSourceStack> parsed : parsedCommands) {
-            commandManager.performCommand(parsed, parsed.getReader().getString());
+        for (ParseBox.Result parsed : parsedCommands) {
+            Commands.performCommand(source, parsed, parsed.commandString());
         }
         return RewardApi.GrantResult.success();
     }

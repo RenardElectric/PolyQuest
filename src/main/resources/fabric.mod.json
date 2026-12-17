@@ -23,7 +23,8 @@
     "java": ">=${java_version}",
     "minecraft": "${minecraft_version}",
     "fabricloader": ">=${loader_version}",
-    "fabric-api": ">=${fabric_api_version}"
+    "fabric-api": ">=${fabric_api_version}",
+    "polycore": ">=${polycore_version}"
   },
   "accessWidener": "polyquest.classtweaker"
 }

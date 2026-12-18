@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
       copilot-requests: write
-    uses: RenardElectric/minecraft-ci/.github/workflows/release.yml@main
+    uses: RenardElectric/minecraft-ci/.github/workflows/release.yml@master
     with:
       version: ${{ inputs.version }}
       preview: ${{ inputs.preview }}

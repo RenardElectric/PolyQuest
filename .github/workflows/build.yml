@@ -10,6 +10,6 @@ permissions:
 
 jobs:
   build:
-    uses: RenardElectric/minecraft-ci/.github/workflows/build.yml@main
+    uses: RenardElectric/minecraft-ci/.github/workflows/build.yml@master
     with:
       datagen: false

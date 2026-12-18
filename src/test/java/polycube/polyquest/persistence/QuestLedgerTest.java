@@ -520,6 +520,35 @@ final class QuestLedgerTest {
                 rotation.reroll(QuestModel.Difficulty.EASY, Optional.of(original.definition().id()), catalog, ledger));
     }
 
+    @Test
+    void dailyProgressSurvivesRestartUntilLocalMidnightOnAShortDay() {
+        var zone = ZoneId.of("Europe/Paris");
+        var config = new QuestConfig(1L, zone, Map.of(QuestModel.Difficulty.EASY, 24));
+        var quest = daily("short_day");
+        var catalog = new QuestModel.Catalog(Map.of(quest.id(), quest), Map.of());
+        var ledger = new QuestLedger();
+        var player = UUID.randomUUID();
+        // Paris advances its clocks on March 29. Local midnight follows just 23 hours later.
+        var opening = Instant.parse("2026-03-28T23:00:00Z");
+        var midnight = Instant.parse("2026-03-29T22:00:00Z");
+        var start = new DailyRotationService(config, Clock.fixed(opening, zone));
+        start.refresh(catalog, ledger);
+        var current = start.current().slots().get(QuestModel.Difficulty.EASY);
+        ledger.markReady(player, current);
+
+        var encoded = QuestLedger.CODEC.encodeStart(NbtOps.INSTANCE, ledger).getOrThrow();
+        var restored = QuestLedger.CODEC.parse(NbtOps.INSTANCE, encoded).getOrThrow();
+        var before = new DailyRotationService(config, Clock.fixed(midnight.minusSeconds(1), zone));
+        before.refresh(catalog, restored);
+        assertTrue(restored.isReady(player, before.current().slots().get(QuestModel.Difficulty.EASY)));
+
+        var after = new DailyRotationService(config, Clock.fixed(midnight, zone));
+        after.refresh(catalog, restored);
+        var next = after.current().slots().get(QuestModel.Difficulty.EASY);
+        assertEquals(quest.id(), next.definition().id());
+        assertFalse(restored.isReady(player, next));
+    }
+
     private static QuestConfig config() {
         return new QuestConfig(1L, ZoneId.of("UTC"), Map.of());
     }

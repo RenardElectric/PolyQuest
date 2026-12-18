@@ -15,10 +15,9 @@ import polycube.polyquest.model.QuestModel;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Collections;
@@ -83,7 +82,9 @@ public record QuestConfig(
 
     public static QuestConfig load(Path path) {
         QuestConfig config = defaults();
-        if (Files.isRegularFile(path)) {
+        if (Files.notExists(path)) {
+            save(path, config);
+        } else {
             try (Reader reader = Files.newBufferedReader(path)) {
                 JsonElement json = StrictJsonParser.parse(reader);
                 config = CODEC.parse(JsonOps.INSTANCE, json)
@@ -96,7 +97,6 @@ public record QuestConfig(
                 PolyQuest.LOGGER.error("Could not read {}; using defaults", path, exception);
             }
         }
-        save(path, config);
         return config;
     }
 
@@ -107,14 +107,8 @@ public record QuestConfig(
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
-            try (Writer writer = Files.newBufferedWriter(temporary)) {
+            try (Writer writer = Files.newBufferedWriter(path, StandardOpenOption.CREATE_NEW)) {
                 GSON.toJson(json, writer);
-            }
-            try {
-                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException | RuntimeException exception) {
             PolyQuest.LOGGER.error("Could not write PolyQuest config {}", path, exception);
